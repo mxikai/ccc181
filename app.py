@@ -14,8 +14,10 @@ from flask import Flask, abort, flash, redirect, render_template, request, sessi
 from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import joinedload
 
 from models import Customer, Service, Staff, Ticket, db
+from queries import waiting_list
 
 load_dotenv()
 
@@ -217,12 +219,7 @@ def staff_dashboard():
     # FR-01. Open to everyone for now (no login until a later week).
     service_id = request.args.get("service_id", type=int)
 
-    stmt = (db.select(Ticket)
-            .where(Ticket.status.not_in(("claimed", "left")))
-            .order_by(Ticket.created_at))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    queue = [describe(t) for t in db.session.scalars(stmt).all()]
+    queue = waiting_list(service_id)
 
     services = all_services()
 
@@ -239,6 +236,7 @@ def staff_dashboard():
     start_of_day = datetime.now(PH_TIME).replace(hour=0, minute=0, second=0, microsecond=0)
     claimed_rows = db.session.scalars(
         db.select(Ticket)
+        .options(joinedload(Ticket.customer), joinedload(Ticket.service))
         .where(Ticket.status == "claimed", Ticket.claimed_at >= start_of_day)
         .order_by(Ticket.claimed_at.desc())
     ).all()

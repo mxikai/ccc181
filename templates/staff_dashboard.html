@@ -43,35 +43,35 @@
         {% set nxt = statuses[statuses.index(t.status) + 1] %}
         <tr>
           <th scope="row">
-            <a class="ticket-number text-decoration-none" href="{{ url_for('ticket', ticket_id=t.number) }}">#{{ t.number }}</a>
+            <a class="ticket-number text-decoration-none" href="{{ url_for('ticket', ticket_id=t.id) }}">#{{ t.id }}</a>
           </th>
-          <td>{{ t.service_name }}</td>
+          <td>{{ t.service }}</td>
           <td>
             <span class="badge {{ 'text-bg-success' if t.status == 'ready' else 'text-bg-primary' if t.status != 'received' else 'text-bg-secondary' }}">{{ t.status|capitalize }}</span>
             {% if t.status == 'ready' %}<span class="small text-body-secondary d-block">Waiting for pickup</span>{% endif %}
           </td>
           <td class="text-nowrap">{{ t.created_at|local }}</td>
           <td class="text-nowrap">
-            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('ticket', ticket_id=t.number) }}"
-               aria-label="Manage ticket {{ t.number }}">Manage</a>
-            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='advance') }}" class="d-inline">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('ticket', ticket_id=t.id) }}"
+               aria-label="Manage ticket {{ t.id }}">Manage</a>
+            <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='advance') }}" class="d-inline">
               <input type="hidden" name="service_id" value="{{ selected or '' }}">
               <button type="submit"
                       class="btn btn-sm {{ 'btn-success' if nxt == 'claimed' else 'btn-primary' }}"
-                      aria-label="{{ 'Mark ticket %d as claimed' % t.number if nxt == 'claimed' else 'Move ticket %d to %s' % (t.number, nxt) }}">
+                      aria-label="{{ 'Mark ticket %d as claimed' % t.id if nxt == 'claimed' else 'Move ticket %d to %s' % (t.id, nxt) }}">
                 {{ 'Mark claimed' if nxt == 'claimed' else 'Advance to ' ~ nxt|capitalize }}
               </button>
             </form>
-            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='cancel') }}" class="d-inline"
-                  data-confirm="Cancel ticket {{ t.number }}? It stays in the records as left.">
+            <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='cancel') }}" class="d-inline"
+                  data-confirm="Cancel ticket {{ t.id }}? It stays in the records as left.">
               <input type="hidden" name="service_id" value="{{ selected or '' }}">
               <button type="submit" class="btn btn-sm btn-outline-danger"
-                      aria-label="Cancel ticket {{ t.number }}">Cancel</button>
+                      aria-label="Cancel ticket {{ t.id }}">Cancel</button>
             </form>
-            <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.number) }}" class="d-inline"
-                  data-confirm="Delete ticket {{ t.number }}? This cannot be undone.">
+            <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}" class="d-inline"
+                  data-confirm="Delete ticket {{ t.id }}? This cannot be undone.">
               <button type="submit" class="btn btn-sm btn-danger"
-                      aria-label="Delete ticket {{ t.number }} for good">Delete</button>
+                      aria-label="Delete ticket {{ t.id }} for good">Delete</button>
             </form>
           </td>
         </tr>
