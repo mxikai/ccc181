@@ -44,14 +44,16 @@
         <p class="text-uppercase text-body-secondary small mb-1">Estimated pickup</p>
         <p class="fs-5 mb-3">About {{ ticket.eta_hours|round|int }} hours after drop-off</p>
 
+        {% if ticket.position %}
         <p class="fs-4 mb-0">
-          {% if ticket.ahead == 0 %}
+          {% if ticket.position == 1 %}
             <span class="fw-semibold text-primary">You're next!</span>
           {% else %}
-            <span class="fw-semibold text-primary">{{ ticket.ahead }} ticket{{ "" if ticket.ahead == 1 else "s" }}</span> ahead of you
+            You are number <span class="fw-semibold text-primary">{{ ticket.position }} of {{ ticket.in_line }}</span> in line
           {% endif %}
         </p>
-        <p class="text-body-secondary small mb-0">Counts earlier tickets for the same service that are still being processed.</p>
+        <p class="text-body-secondary small mb-0">The line shows loads for the same service that are not started yet.</p>
+        {% endif %}
         {% endif %}
       </div>
 
@@ -83,7 +85,11 @@
   };
   const IN_PROGRESS = ["received", "washing", "drying", "folding"];
   const ETA_HOURS = {{ ticket.eta_hours|round|int }};
-  let last = JSON.stringify({ status: "{{ ticket.status }}", ahead: {{ ticket.ahead }} });
+  let last = JSON.stringify({
+    status: {{ ticket.status|tojson }},
+    position: {{ ticket.position|tojson }},
+    in_line: {{ ticket.in_line|tojson }}
+  });
   let timer;
 
   function render(data) {
@@ -94,15 +100,17 @@
       <p class="mb-1"><span class="badge fs-6 ${BADGE[data.status]}">${label}</span></p>
       <p class="text-body-secondary small mb-3">${MESSAGE[data.status]}</p>`;
     if (inProgress) {
-      const n = data.ahead;
-      const position = n === 0
-        ? `<span class="fw-semibold text-primary">You're next!</span>`
-        : `<span class="fw-semibold text-primary">${n} ticket${n === 1 ? "" : "s"}</span> ahead of you`;
       html += `
         <p class="text-uppercase text-body-secondary small mb-1">Estimated pickup</p>
-        <p class="fs-5 mb-3">About ${ETA_HOURS} hours after drop-off</p>
-        <p class="fs-4 mb-0">${position}</p>
-        <p class="text-body-secondary small mb-0">Counts earlier tickets for the same service that are still being processed.</p>`;
+        <p class="fs-5 mb-3">About ${ETA_HOURS} hours after drop-off</p>`;
+      if (data.position) {
+        const place = data.position === 1
+          ? `<span class="fw-semibold text-primary">You're next!</span>`
+          : `You are number <span class="fw-semibold text-primary">${data.position} of ${data.in_line}</span> in line`;
+        html += `
+        <p class="fs-4 mb-0">${place}</p>
+        <p class="text-body-secondary small mb-0">The line shows loads for the same service that are not started yet.</p>`;
+      }
     }
     document.getElementById("live-status").innerHTML = html;
     const leaveBox = document.getElementById("leave-box");
@@ -114,7 +122,9 @@
       const res = await fetch(statusUrl);
       if (!res.ok) { clearInterval(timer); return; }
       const data = await res.json();
-      const now = JSON.stringify({ status: data.status, ahead: data.ahead });
+      const now = JSON.stringify({
+        status: data.status, position: data.position, in_line: data.in_line
+      });
       if (now !== last) {          // only touch the page when something changed
         last = now;
         render(data);

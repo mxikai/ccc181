@@ -29,7 +29,7 @@ Staff pages (`/staff`, `/queue`, `/staff/services`) are open to everyone for now
 
 **Customers**
 - **Customer Dashboard** (`/track`): enter a mobile number to see only your own tickets.
-- **Ticket page** (`/track/<id>`): large ticket number, service, current stage in words, estimated pickup and "N tickets ahead of you". The page refreshes its status every 10 seconds without a reload. Customers can leave the queue.
+- **Ticket page** (`/track/<id>`): large ticket number, service, current stage in words, estimated pickup and position in line, such as "You are number 2 of 3 in line" (while not yet started). The page refreshes its status every 10 seconds without a reload. Customers can leave the queue.
 - Customers never see mobile numbers, names, prices or other people's tickets.
 
 ## Stages
@@ -60,7 +60,7 @@ A ticket that is cancelled by staff or by the customer gets the status `left`.
 | `/queue/<id>` | GET | Manage Queue for one ticket (404 if unknown) |
 | `/track` | GET | Customer lookup (`?phone=`); a plain visit always starts blank |
 | `/track/<id>` | GET | Customer ticket page, only for the number they looked up |
-| `/track/<id>/status.json` | GET | Status and "ahead" count used by the live refresh |
+| `/track/<id>/status.json` | GET | Status, position and number in line used by the live refresh |
 | `/track/<id>/leave` | POST | Customer cancels their own ticket |
 
 Every action that changes data uses POST, never a plain link.

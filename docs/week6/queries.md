@@ -32,3 +32,19 @@ Before, the app loaded the tickets and then ran more queries to get related cust
 | Active tickets counted in psql | Rows in the dashboard's active table | Match? |
 |---|---|---|
 | 3 | 3 | Yes |
+
+
+## 2. Position in line: window function (FR-08)
+
+```sql
+WITH line AS (
+    SELECT id,
+           ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY created_at, id) AS position,
+           COUNT(*)     OVER (PARTITION BY service_id)                         AS in_line
+    FROM tickets
+    WHERE status = 'received'
+)
+SELECT position, in_line FROM line WHERE id = :ticket_id;
+```
+
+The line is counted per service and includes only `received` tickets. Manual test: after the first of three tickets was started, the third ticket changed from 3 of 3 to 2 of 2 without a page reload.

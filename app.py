@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
 from models import Customer, Service, Staff, Ticket, db
-from queries import waiting_list
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -94,19 +94,9 @@ def describe(t):
 # Statuses where the laundry is still being processed (the customer is "waiting").
 IN_PROGRESS = ("received", "washing", "drying", "folding")
 
-
-def tickets_ahead(t):
-    """Count tickets still being processed for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status.in_(IN_PROGRESS),
-                   Ticket.created_at < t.created_at))
-    return db.session.scalar(stmt)
-
-
 def public_view(t):
     """What a customer may see: no name, no mobile number, no price."""
+    position, in_line = queue_position(t.id)
     return {
         "id": t.id,
         "number": t.id,
@@ -115,7 +105,8 @@ def public_view(t):
         "status": t.status,
         "eta_hours": t.service.hours,
         "created_at": t.created_at,
-        "ahead": tickets_ahead(t),
+        "position": position,
+        "in_line": in_line,
     }
 
 # ---------- Staff side ----------
@@ -484,7 +475,8 @@ def track_ticket_status(ticket_id):
     t = own_ticket(ticket_id, session.get("phone"))
     if t is None:
         abort(404)
-    return {"status": t.status, "ahead": tickets_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 @app.post("/track/<int:ticket_id>/leave")
 def leave_queue(ticket_id):
