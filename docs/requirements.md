@@ -13,15 +13,15 @@ Status values: *Built (Week 3)*, *Built (Week 4)*, *This week*, *Later*, *Droppe
 | ID | Requirement | Priority | Stores data? | Status |
 |----|-------------|----------|--------------|--------|
 | FR-01 | A staff member can create an order by entering the customer's name, mobile number, service, kilos, paid or unpaid, and notes, and get the next ticket number. | Must | Yes | Built (Week 3) |
-| FR-02 | A staff member can see all active tickets in ticket order and filter them by service. | Must | Yes | Built (Week 3) |
+| FR-02 | A staff member can see all active tickets in ticket order and filter them by service. | Must | Yes | This week |
 | FR-03 | A staff member can open a ticket to see its full details: name, mobile number, service, kilos, notes, total price, payment status, stage and estimated pickup. | Must | Yes | Built (Week 3) |
 | FR-04 | A staff member can move a ticket to its next stage with one tap (received, washing, drying, folding, ready, claimed). | Must | Yes | Built (Week 3) |
 | FR-05 | A staff member can mark a ticket as paid. | Must | Yes | Built (Week 3) |
 | FR-06 ★ | A staff member is warned when a ticket is claimed while still unpaid. | Must | Yes | Built (Week 3) |
 | FR-07 | A customer can enter only their mobile number to see their own tickets. | Must | Yes | Built (Week 3) |
-| FR-08 | A customer can see their ticket number, service, current stage in words, estimated pickup time and how many tickets are ahead of them. | Must | Yes | Built (Week 3) |
+| FR-08 | A customer can see their ticket number, service, current stage in words, estimated pickup time and, while waiting to be started, their position in line out of how many. | Must | Yes | This week |
 | FR-09 | A customer can leave the queue before their laundry is finished. | Must | Yes | Built (Week 3) |
-| FR-10 | A staff member can start the next waiting load with one tap, optionally for one service. | Should | Yes | Built (Week 3) |
+| FR-10 | A staff member can start the next waiting load with one tap, optionally for one service. | Should | Yes | This week |
 | FR-11 ★ | A staff member can see today's claimed orders with kilos, sales collected and unpaid totals. | Should | Yes | Built (Week 3) |
 | FR-12 ★ | A staff member can add, rename, change the price or turnaround of, and switch off a service. | Must | Yes | This week |
 | FR-13 | A staff member can cancel a ticket. | Should | Yes | Built (Week 3) |
@@ -31,6 +31,11 @@ Status values: *Built (Week 3)*, *Built (Week 4)*, *This week*, *Later*, *Droppe
 | FR-17 | A staff member must log in before using any staff page. | Should | Yes | Later |
 | FR-18 | A staff member can correct the kilos or notes of an order after it is created. | Could | Yes | Later |
 | FR-19 | A staff member can permanently delete a ticket made by mistake, after a confirmation. | Could | Yes | Built (Week 4) |
+| FR-20 | A staff member can see, for each of the last 7 days with orders, how many orders came in, how many of those are claimed or cancelled, and the percentage claimed. | Should | No | This week |
+| FR-21 | A staff member can see today's ticket count and average wait for each service, including services with no tickets. | Should | No | This week |
+| FR-22 | A staff member can see which tickets in line have waited longer than average. | Should | Yes | This week |
+| FR-23 ★ | A staff member can see, per day and service, claimed kilos and sales collected, and the number and amount of claimed orders still unpaid. | Should | No | This week |
+| FR-24 | Another app can use a REST API to list, create, read, update and delete tickets, start the next load, and list, add and change services. | Must | Yes | This week |
 
 ## Non-functional requirements
 
@@ -43,6 +48,7 @@ Status values: *Built (Week 3)*, *Built (Week 4)*, *This week*, *Later*, *Droppe
 | NFR-05 | No password or secret key is stored in the repository. | Security | Must |
 | NFR-06 | Customer pages never show a mobile number, a name, a price or another customer's ticket. | Privacy | Must |
 | NFR-07 | A staff member can create an order in under 30 seconds on a phone. | Usability | Should |
+| NFR-08 | Two staff members who start the next load at the same moment never get the same ticket. | Data integrity | Must |
 
 ## MVP
 
