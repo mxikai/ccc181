@@ -56,6 +56,7 @@ A ticket that is cancelled by staff or by the customer gets the status `left`.
 | `/staff` | GET | Staff Dashboard (`?service_id=` filters by service) |
 | `/staff/call-next` | POST | Start the oldest ticket that is still "received" |
 | `/staff/tickets/<id>/<action>` | POST | `advance`, `cancel` or `pay` for one ticket |
+| `/staff/reports` | GET | Daily summary, today by service, and claimed and unpaid report |
 | `/queue` | GET | Manage Queue tab: opens the oldest active ticket |
 | `/queue/<id>` | GET | Manage Queue for one ticket (404 if unknown) |
 | `/track` | GET | Customer lookup (`?phone=`); a plain visit always starts blank |

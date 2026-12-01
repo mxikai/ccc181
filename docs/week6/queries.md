@@ -48,3 +48,43 @@ SELECT position, in_line FROM line WHERE id = :ticket_id;
 ```
 
 The line is counted per service and includes only `received` tickets. Manual test: after the first of three tickets was started, the third ticket changed from 3 of 3 to 2 of 2 without a page reload.
+
+
+## 3. Daily summary: CTE with FILTER (FR-20)
+
+```sql
+
+```
+
+## 4. Today by service: LEFT JOIN with GROUP BY (FR-21)
+
+```sql
+
+```
+
+The date condition is in `ON`, so services with no tickets today stay in the report.
+
+## 5. Waiting long: scalar subquery (FR-22)
+
+This is the `waiting_long` column in the dashboard query. It replaces the earlier dashboard SQL in section 1.
+
+```sql
+
+```
+
+Only `received` tickets can be flagged. Tickets started before `started_at` was added have no start time, so they are left out of the average.
+
+## 6. Mort's report: claimed orders and unpaid amounts (FR-23)
+
+```sql
+
+```
+
+## Correctness check
+
+| Query | Expected (by hand) | Actual | Match? |
+|---|---|---|---|
+| Daily summary, today | received 5, claimed 2, cancelled 1, 40.0% | received 5, claimed 2, cancelled 1, 40.0% | Yes |
+| Today by service | Wash, dry & fold 3, Wash only 2, Dry only 0, Comforter / bulky 0 | Wash, dry & fold 3, Wash only 2, Dry only 0, Comforter / bulky 0 | Yes |
+| Waiting long | #4 and #5 flagged | #4 and #5 flagged | Yes |
+| Mort's report, today, Wash, dry & fold | 2 orders, 5.00 kg, ₱130.00 collected, 1 unpaid order, ₱195.00 unpaid | 2 orders, 5.00 kg, ₱130.00 collected, 1 unpaid order, ₱195.00 unpaid | Yes |

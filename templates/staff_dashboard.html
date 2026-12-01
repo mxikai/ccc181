@@ -48,6 +48,7 @@
           <td>{{ t.service }}</td>
           <td>
             <span class="badge {{ 'text-bg-success' if t.status == 'ready' else 'text-bg-primary' if t.status != 'received' else 'text-bg-secondary' }}">{{ t.status|capitalize }}</span>
+            {% if t.waiting_long %}<span class="badge text-bg-warning">Waiting long</span>{% endif %}
             {% if t.status == 'ready' %}<span class="small text-body-secondary d-block">Waiting for pickup</span>{% endif %}
           </td>
           <td class="text-nowrap">{{ t.created_at|local }}</td>

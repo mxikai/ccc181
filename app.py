@@ -17,7 +17,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
 from models import Customer, Service, Staff, Ticket, db
-from queries import queue_position, waiting_list
+from queries import (
+    claimed_by_service, daily_summary, queue_position, services_today, waiting_list,
+)
 
 load_dotenv()
 
@@ -267,6 +269,7 @@ def call_next():
         flash("No one is waiting to be started.", "info")
     else:
         first.status = "washing"
+        first.started_at = func.now()
         db.session.commit()
         flash(f"Ticket #{first.id} moved to washing.", "info")
     return back_to_staff()
@@ -286,7 +289,9 @@ def staff_action(ticket_id, action):
         flash(f"Ticket #{ticket_id} is already closed.", "warning")
     elif action == "advance":
         t.status = STATUSES[STATUSES.index(t.status) + 1]
-        if t.status == "ready":
+        if t.status == "washing":
+            t.started_at = func.now()
+        elif t.status == "ready":
             t.ready_at = func.now()      # the database fills in the time
         elif t.status == "claimed":
             t.claimed_at = func.now()
@@ -389,6 +394,13 @@ def service_delete(service_id):
     flash(f"Service “{s.name}” deleted.", "warning")
     return redirect(url_for("services_list"))
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html", days=daily_summary(), services=services_today(),
+        claimed=claimed_by_service(),
+    )
+    
 @app.get("/queue")
 def queue_home():
     # The "Manage Queue" tab: open the oldest active ticket.
