@@ -24,7 +24,7 @@ Staff pages (`/staff`, `/queue`, `/staff/services`) are open to everyone for now
 
 **Staff**
 - **New Order** (`/join`): create a ticket with name, mobile number, service, weight, payment status and notes. The server checks every field.
-- **Dashboard** (`/staff`): active tickets in order, a filter by service with a count of waiting tickets, a "Start next load" button, Advance and Cancel buttons on each row, and a "Claimed today" log with kilos, sales collected and unpaid totals.
+- **Dashboard** (`/staff`): active tickets in order, a filter by service with a count of waiting tickets, a "Start next" button for each service, Advance and Cancel buttons on each row, and a "Claimed today" log with kilos, sales collected and unpaid totals.
 - **Manage Queue** (`/queue`): one ticket's full details, a stage list, an Advance button (pinned to the bottom on phones) and a Mark as paid button.
 
 **Customers**
@@ -54,7 +54,7 @@ A ticket that is cancelled by staff or by the customer gets the status `left`.
 | `/` | GET | Welcome page |
 | `/join` | GET, POST | New Order form and ticket creation |
 | `/staff` | GET | Staff Dashboard (`?service_id=` filters by service) |
-| `/staff/call-next` | POST | Start the oldest ticket that is still "received" |
+| `/staff/call-next` | POST | Safely start the oldest "received" ticket for one service |
 | `/staff/tickets/<id>/<action>` | POST | `advance`, `cancel` or `pay` for one ticket |
 | `/staff/reports` | GET | Daily summary, today by service, and claimed and unpaid report |
 | `/queue` | GET | Manage Queue tab: opens the oldest active ticket |

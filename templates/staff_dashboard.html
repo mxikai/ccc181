@@ -20,10 +20,14 @@
   </nav>
   <p class="text-body-secondary small">Numbers show how many are waiting (not yet ready) per service.</p>
 
-  <form method="post" action="{{ url_for('call_next') }}" class="mb-3">
-    <input type="hidden" name="service_id" value="{{ selected or '' }}">
-    <button type="submit" class="btn btn-primary btn-lg">Start next load</button>
-  </form>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    {% for s in services if not selected or s.id == selected %}
+    <form method="post" action="{{ url_for('call_next') }}">
+      <input type="hidden" name="service_id" value="{{ s.id }}">
+      <button type="submit" class="btn btn-primary btn-lg">Start next: {{ s.name }}</button>
+    </form>
+    {% endfor %}
+  </div>
 
   {% if queue %}
   <div class="table-responsive">

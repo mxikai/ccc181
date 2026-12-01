@@ -53,23 +53,48 @@ The line is counted per service and includes only `received` tickets. Manual tes
 ## 3. Daily summary: CTE with FILTER (FR-20)
 
 ```sql
-
+WITH daily AS (
+    SELECT (created_at AT TIME ZONE 'Asia/Manila')::date AS day,
+           COUNT(*)                                     AS received,
+           COUNT(*) FILTER (WHERE status = 'claimed')   AS claimed,
+           COUNT(*) FILTER (WHERE status = 'left')      AS cancelled
+    FROM tickets
+    GROUP BY 1
+)
+SELECT day, received, claimed, cancelled,
+       ROUND(100.0 * claimed / received, 1) AS claimed_pct
+FROM daily
+ORDER BY day DESC
+LIMIT 7;
 ```
 
 ## 4. Today by service: LEFT JOIN with GROUP BY (FR-21)
 
 ```sql
-
+SELECT s.name,
+       COUNT(t.id) AS tickets,
+       AVG(t.started_at - t.created_at) AS avg_wait
+FROM services s
+LEFT JOIN tickets t
+       ON t.service_id = s.id
+      AND (t.created_at AT TIME ZONE 'Asia/Manila')::date
+          = (now() AT TIME ZONE 'Asia/Manila')::date
+GROUP BY s.id, s.name
+ORDER BY tickets DESC, s.name;
 ```
 
 The date condition is in `ON`, so services with no tickets today stay in the report.
 
 ## 5. Waiting long: scalar subquery (FR-22)
 
-This is the `waiting_long` column in the dashboard query. It replaces the earlier dashboard SQL in section 1.
+This is the `waiting_long` column in the dashboard query. It was added to the dashboard SQL shown in section 1.
 
 ```sql
-
+t.status = 'received' AND t.created_at < now() - (
+    SELECT AVG(started_at - created_at)
+    FROM tickets
+    WHERE started_at IS NOT NULL
+) AS waiting_long
 ```
 
 Only `received` tickets can be flagged. Tickets started before `started_at` was added have no start time, so they are left out of the average.
@@ -77,7 +102,27 @@ Only `received` tickets can be flagged. Tickets started before `started_at` was 
 ## 6. Mort's report: claimed orders and unpaid amounts (FR-23)
 
 ```sql
-
+WITH claimed AS (
+    SELECT (claimed_at AT TIME ZONE 'Asia/Manila')::date AS day,
+           service_id,
+           kilos,
+           paid,
+           ROUND(kilos * price_per_kilo, 2) AS total
+    FROM tickets
+    WHERE status = 'claimed'
+)
+SELECT c.day,
+       s.name AS service,
+       COUNT(*)                                            AS orders,
+       SUM(c.kilos)                                        AS kilos,
+       COALESCE(SUM(c.total) FILTER (WHERE c.paid), 0)     AS collected,
+       COUNT(*) FILTER (WHERE NOT c.paid)                  AS unpaid_orders,
+       COALESCE(SUM(c.total) FILTER (WHERE NOT c.paid), 0) AS unpaid_amount
+FROM claimed c
+JOIN services s ON s.id = c.service_id
+WHERE c.day >= (now() AT TIME ZONE 'Asia/Manila')::date - 6
+GROUP BY c.day, s.id, s.name
+ORDER BY c.day DESC, s.name;
 ```
 
 ## Correctness check

@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
 from models import Customer, Service, Staff, Ticket, db
+from queries import call_next as call_next_ticket
 from queries import (
     claimed_by_service, daily_summary, queue_position, services_today, waiting_list,
 )
@@ -257,22 +258,13 @@ def back_to_staff(ticket_id=None):
 
 @app.post("/staff/call-next")
 def call_next():
-    # Start the oldest ticket that is still only "received" (optionally for one service).
     service_id = request.form.get("service_id", type=int)
-    stmt = (db.select(Ticket).where(Ticket.status == "received")
-            .order_by(Ticket.created_at).limit(1))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    first = db.session.scalar(stmt)
-
-    if first is None:
-        flash("No one is waiting to be started.", "info")
+    t = call_next_ticket(service_id) if service_id else None
+    if t is None:
+        flash("No one is waiting for that service.", "info")
     else:
-        first.status = "washing"
-        first.started_at = func.now()
-        db.session.commit()
-        flash(f"Ticket #{first.id} moved to washing.", "info")
-    return back_to_staff()
+        flash(f"Ticket #{t.id} moved to washing.", "info")
+    return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
