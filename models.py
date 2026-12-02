@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import (
-    Boolean, CheckConstraint, DateTime, ForeignKey, Numeric, String, func, text,
+    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, func, text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -60,7 +60,7 @@ class Ticket(db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[int] = mapped_column(
-        ForeignKey("customers.id", ondelete="RESTRICT")
+        ForeignKey("customers.id", ondelete="RESTRICT"), index=True
     )
     service_id: Mapped[int] = mapped_column(
         ForeignKey("services.id", ondelete="RESTRICT")
@@ -108,4 +108,7 @@ class Ticket(db.Model):
             "claimed_at IS NULL OR claimed_at >= created_at",
             name="ck_tickets_claimed_after_created",
         ),
+        Index("ix_tickets_waiting", "service_id", "created_at",
+              postgresql_where=text("status = 'received'")),
+        Index("ix_tickets_created_at", "created_at"),
     )
