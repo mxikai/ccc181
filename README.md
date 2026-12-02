@@ -63,6 +63,7 @@ A ticket that is cancelled by staff or by the customer gets the status `left`.
 | `/track/<id>` | GET | Customer ticket page, only for the number they looked up |
 | `/track/<id>/status.json` | GET | Status, position and number in line used by the live refresh |
 | `/track/<id>/leave` | POST | Customer cancels their own ticket |
+| `/api/v1/...` | GET, POST, PATCH, DELETE | JSON API for services and tickets (documented in `docs/api.md` in Part 9) |
 
 Every action that changes data uses POST, never a plain link.
 

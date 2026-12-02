@@ -16,6 +16,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
+from helpers import normalize_phone
 from models import Customer, Service, Staff, Ticket, db
 from queries import call_next as call_next_ticket
 from queries import (
@@ -62,21 +63,6 @@ def seed():
 
 # The order moves through these statuses, one tap at a time.
 STATUSES = ["received", "washing", "drying", "folding", "ready", "claimed"]
-
-def normalize_phone(raw):
-    """Turn '+63 917 123 4567' or '0917-123-4567' into '09171234567'.
-
-    Returns None if it doesn't look like a Philippine mobile number.
-    """
-    digits = re.sub(r"\D", "", raw or "")
-    if digits.startswith("63") and len(digits) == 12:
-        digits = "0" + digits[2:]
-    elif len(digits) == 10 and digits.startswith("9"):
-        digits = "0" + digits
-    if len(digits) == 11 and digits.startswith("09"):
-        return digits
-    return None
-
 
 def describe(t):
     """Return a dict with the ticket's customer, service, total price and ETA filled in."""
