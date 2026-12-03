@@ -8,6 +8,10 @@ Staff log orders and move them through stages. Customers enter their mobile numb
 
 The full list of what CleanQ must do is in [docs/requirements.md](docs/requirements.md).
 
+## API
+
+The JSON API for tickets and services is documented in [docs/api.md](docs/api.md).
+
 ## Run it
 
 1. Copy `.env.example` to `.env` and set your own password.

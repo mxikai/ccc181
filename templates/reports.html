@@ -3,13 +3,16 @@
 {% block title %}Reports · CleanQ{% endblock %}
 
 {% block content %}
-  <p class="text-uppercase text-body-secondary small mb-1">Staff / Laundry operations</p>
-  <h1 class="h2">Reports</h1>
+  <section class="hero">
+    <p class="kicker">Staff / Laundry operations</p>
+    <h1>Reports</h1>
+    <p>How the shop is doing: orders, waits, and what is still unpaid.</p>
+  </section>
 
-  <h2 class="h4 mt-4">Daily summary</h2>
+  <h2 class="h4 mb-3">Daily summary</h2>
   {% if days %}
   <div class="table-responsive">
-    <table class="table align-middle bg-white mb-0">
+    <table class="table table-stack align-middle mb-0">
       <caption class="px-2">Last 7 days with orders. Orders are grouped by the day they came in and show their current status.</caption>
       <thead>
         <tr>
@@ -24,22 +27,22 @@
         {% for d in days %}
         <tr>
           <th scope="row" class="text-nowrap">{{ d.day.strftime("%b %d, %Y") }}</th>
-          <td>{{ d.received }}</td>
-          <td>{{ d.claimed }}</td>
-          <td>{{ d.cancelled }}</td>
-          <td>{{ d.claimed_pct }}%</td>
+          <td data-label="Received">{{ d.received }}</td>
+          <td data-label="Claimed">{{ d.claimed }}</td>
+          <td data-label="Cancelled">{{ d.cancelled }}</td>
+          <td data-label="Claimed %">{{ d.claimed_pct }}%</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="alert alert-light border" role="status">No orders yet. Reports will appear after the first order.</div>
+  <div class="alert alert-light" role="status">No orders yet. Reports will appear after the first order.</div>
   {% endif %}
 
-  <h2 class="h4 mt-5">Today by service</h2>
+  <h2 class="h4 mt-5 mb-3">Today by service</h2>
   <div class="table-responsive">
-    <table class="table align-middle bg-white mb-0">
+    <table class="table table-stack align-middle mb-0">
       <caption class="px-2">Orders received today. Average wait is from drop-off to the start of washing.</caption>
       <thead>
         <tr>
@@ -52,18 +55,18 @@
         {% for s in services %}
         <tr>
           <th scope="row">{{ s.name }}</th>
-          <td>{{ s.tickets }}</td>
-          <td>{% if s.avg_wait is not none %}{{ (s.avg_wait.total_seconds() // 60)|int }} min{% else %}&mdash;{% endif %}</td>
+          <td data-label="Tickets">{{ s.tickets }}</td>
+          <td data-label="Average wait">{% if s.avg_wait is not none %}{{ (s.avg_wait.total_seconds() // 60)|int }} min{% else %}&mdash;{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <h2 class="h4 mt-5">Claimed orders and unpaid amounts</h2>
+  <h2 class="h4 mt-5 mb-3">Claimed orders and unpaid amounts</h2>
   {% if claimed %}
   <div class="table-responsive">
-    <table class="table align-middle bg-white mb-0">
+    <table class="table table-stack align-middle mb-0">
       <caption class="px-2">Last 7 days, by claim date and service. Payment shows the current status.</caption>
       <thead>
         <tr>
@@ -80,18 +83,18 @@
         {% for r in claimed %}
         <tr>
           <th scope="row" class="text-nowrap">{{ r.day.strftime("%b %d, %Y") }}</th>
-          <td>{{ r.service }}</td>
-          <td>{{ r.orders }}</td>
-          <td>{{ r.kilos }}</td>
-          <td>&#8369;{{ "%.2f"|format(r.collected) }}</td>
-          <td>{{ r.unpaid_orders }}</td>
-          <td>&#8369;{{ "%.2f"|format(r.unpaid_amount) }}</td>
+          <td data-label="Service">{{ r.service }}</td>
+          <td data-label="Orders">{{ r.orders }}</td>
+          <td data-label="Kilos">{{ r.kilos }}</td>
+          <td data-label="Sales collected">&#8369;{{ "%.2f"|format(r.collected) }}</td>
+          <td data-label="Unpaid orders">{{ r.unpaid_orders }}</td>
+          <td data-label="Unpaid amount">&#8369;{{ "%.2f"|format(r.unpaid_amount) }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="alert alert-light border" role="status">No claimed orders in the last 7 days.</div>
+  <div class="alert alert-light" role="status">No claimed orders in the last 7 days.</div>
   {% endif %}
 {% endblock %}

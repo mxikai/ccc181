@@ -3,9 +3,11 @@
 {% block title %}Services · CleanQ{% endblock %}
 
 {% block content %}
-  <p class="text-uppercase text-body-secondary small mb-1">Staff / Laundry operations</p>
-  <h1 class="h2">Manage services</h1>
-  <p class="text-body-secondary">Add a service, change its price or turnaround, or switch it off so it no longer appears on New Order. Old tickets keep the price they were charged.</p>
+  <section class="hero">
+    <p class="kicker">Staff / Laundry operations</p>
+    <h1>Manage services</h1>
+    <p>Add a service, change its price or turnaround, or switch it off so it no longer appears on New Order. Old tickets keep the price they were charged.</p>
+  </section>
 
   <div class="card mb-4">
     <div class="card-body">
@@ -37,7 +39,7 @@
     </div>
   </div>
 
-  <h2 class="h5">All services</h2>
+  <h2 class="h4 mt-5 mb-3">All services</h2>
   {% for s in services %}
   <div class="card mb-3">
     <div class="card-body">

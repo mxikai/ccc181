@@ -4,113 +4,123 @@
 
 {% block content %}
   {% set in_progress = ticket.status in ["received", "washing", "drying", "folding"] %}
-  {% set badge = {
-      'received': 'text-bg-secondary', 'washing': 'text-bg-primary',
-      'drying': 'text-bg-primary', 'folding': 'text-bg-primary',
-      'ready': 'text-bg-success', 'claimed': 'text-bg-dark', 'left': 'text-bg-danger'
-  }[ticket.status] %}
 
-  <h1 class="visually-hidden">My ticket status</h1>
+  <section class="hero">
+    <p class="kicker">Customer / My laundry</p>
+    <h1>My ticket status</h1>
+    <p>This page updates by itself. You can keep it open.</p>
+  </section>
 
-  <a class="small" href="{{ url_for('track', back=1) }}">&larr; Back to my tickets</a>
+  <a class="small d-inline-block mb-3" href="{{ url_for('track', back=1) }}">&larr; Back to my tickets</a>
 
-  <div class="card mt-3">
-    <div class="card-body p-4">
-      <p class="mb-0 text-body-secondary">Your ticket number is</p>
-      <p class="display-1 fw-bold ticket-number text-primary mb-3">#{{ ticket.number }}</p>
+  <div class="row g-4 align-items-start">
 
-      <p class="text-uppercase text-body-secondary small mb-1">Service</p>
-      <p class="fs-4 mb-1">{{ ticket.service_name }}</p>
-      <p class="text-body-secondary small mb-3">Joined {{ ticket.created_at|local }}</p>
-
-      <div id="live-status" aria-live="polite">
-        <p class="text-uppercase text-body-secondary small mb-1">Current stage</p>
-        <p class="mb-1">
-          <span class="badge fs-6 {{ badge }}">{{ ticket.status|capitalize }}</span>
-        </p>
-        <p class="text-body-secondary small mb-3">
-          {% if ticket.status == "ready" %}
-            Ready for you to pick up.
-          {% elif ticket.status == "claimed" %}
-            Already picked up.
-          {% elif ticket.status == "left" %}
-            You left the queue. This ticket was cancelled.
-          {% else %}
-            Your order is being processed.
-          {% endif %}
-        </p>
+    {# ---------- Left: the ticket itself (never changes) ---------- #}
+    <div class="col-12 col-lg-5">
+      <div class="card"><div class="card-body">
+        <p class="eyebrow mb-0">Your ticket number is</p>
+        <p class="big-ticket ticket-number">#{{ ticket.number }}</p>
+        <hr>
+        <p class="eyebrow mb-1">Service</p>
+        <p class="fs-5 fw-semibold mb-1">{{ ticket.service_name }}</p>
+        <p class="text-body-secondary small mb-0">Joined {{ ticket.created_at|local }}</p>
 
         {% if in_progress %}
-        <p class="text-uppercase text-body-secondary small mb-1">Estimated pickup</p>
-        <p class="fs-5 mb-3">About {{ ticket.eta_hours|round|int }} hours after drop-off</p>
-
-        {% if ticket.position %}
-        <p class="fs-4 mb-0">
-          {% if ticket.position == 1 %}
-            <span class="fw-semibold text-primary">You're next!</span>
-          {% else %}
-            You are number <span class="fw-semibold text-primary">{{ ticket.position }} of {{ ticket.in_line }}</span> in line
-          {% endif %}
-        </p>
-        <p class="text-body-secondary small mb-0">The line shows loads for the same service that are not started yet.</p>
+        <div id="leave-box">
+          <hr class="my-4">
+          <form method="post" action="{{ url_for('leave_queue', ticket_id=ticket.number) }}"
+                onsubmit="return confirm('Leave the queue and cancel ticket #{{ ticket.number }}?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Leave the queue</button>
+          </form>
+        </div>
         {% endif %}
-        {% endif %}
-      </div>
-
-      {% if in_progress %}
-      <div id="leave-box">
-        <hr class="my-4">
-        <form method="post" action="{{ url_for('leave_queue', ticket_id=ticket.number) }}"
-              onsubmit="return confirm('Leave the queue and cancel ticket #{{ ticket.number }}?');">
-          <button type="submit" class="btn btn-outline-danger btn-sm">Leave the queue</button>
-        </form>
-      </div>
-      {% endif %}
+      </div></div>
     </div>
+
+    {# ---------- Right: live status (rebuilt by the script) ---------- #}
+    <div class="col-12 col-lg-7 d-grid gap-4" id="live-status" aria-live="polite">
+      <noscript>
+        <div class="card"><div class="card-body">
+          <p class="eyebrow">Current stage</p>
+          <p class="fs-4 fw-semibold mb-0">{{ ticket.status|capitalize }}</p>
+        </div></div>
+      </noscript>
+    </div>
+
   </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
   const statusUrl = "{{ url_for('track_ticket_status', ticket_id=ticket.number) }}";
+  const STAGES = {{ statuses|tojson }};
+  const IN_PROGRESS = ["received", "washing", "drying", "folding"];
   const BADGE = {
     received: "text-bg-secondary", washing: "text-bg-primary", drying: "text-bg-primary",
     folding: "text-bg-primary", ready: "text-bg-success", claimed: "text-bg-dark", left: "text-bg-danger"
   };
   const MESSAGE = {
-    received: "Your order is being processed.", washing: "Your order is being processed.",
-    drying: "Your order is being processed.", folding: "Your order is being processed.",
-    ready: "Ready for you to pick up.", claimed: "Already picked up.",
+    received: "We have your load. It is waiting its turn.",
+    washing: "Your load is being washed.",
+    drying: "Your load is in the dryer.",
+    folding: "Your load is being folded.",
+    ready: "Ready for you to pick up.",
+    claimed: "Already picked up.",
     left: "You left the queue. This ticket was cancelled."
   };
-  const IN_PROGRESS = ["received", "washing", "drying", "folding"];
+  const NAME = { claimed: "Picked up" };
+  const label = (s) => NAME[s] || s.charAt(0).toUpperCase() + s.slice(1);
+
   const ETA_HOURS = {{ ticket.eta_hours|round|int }};
-  let last = JSON.stringify({
+  const STARTED = {{ ticket.created_at.isoformat()|tojson }};
+  let state = {
     status: {{ ticket.status|tojson }},
     position: {{ ticket.position|tojson }},
     in_line: {{ ticket.in_line|tojson }}
-  });
+  };
+  let last = JSON.stringify(state);
   let timer;
 
   function render(data) {
     const inProgress = IN_PROGRESS.includes(data.status);
-    const label = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+    const current = STAGES.indexOf(data.status);
+
+    const steps = STAGES.map((s, i) => {
+      const st = current < 0 ? "todo" : i < current ? "done" : i === current ? "current" : "todo";
+      const dot = st === "done" ? "&#10003;" : "";
+      const hidden = st === "done" ? '<span class="visually-hidden">Done: </span>' : "";
+      return `<li class="step step-${st}" ${st === "current" ? 'aria-current="step"' : ""}>
+        <span class="step-dot" aria-hidden="true">${dot}</span><span class="step-name">${hidden}${label(s)}</span></li>`;
+    }).join("");
+
     let html = `
-      <p class="text-uppercase text-body-secondary small mb-1">Current stage</p>
-      <p class="mb-1"><span class="badge fs-6 ${BADGE[data.status]}">${label}</span></p>
-      <p class="text-body-secondary small mb-3">${MESSAGE[data.status]}</p>`;
+      <div class="card"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="eyebrow">Current stage</span>
+          <span class="badge ${BADGE[data.status]}">${label(data.status)}</span>
+        </div>
+        <p class="text-body-secondary mb-3">${MESSAGE[data.status]}</p>
+        ${current >= 0 ? `<ol class="stepper list-unstyled mb-0">${steps}</ol>` : ""}
+      </div></div>`;
+
     if (inProgress) {
-      html += `
-        <p class="text-uppercase text-body-secondary small mb-1">Estimated pickup</p>
-        <p class="fs-5 mb-3">About ${ETA_HOURS} hours after drop-off</p>`;
       if (data.position) {
-        const place = data.position === 1
-          ? `<span class="fw-semibold text-primary">You're next!</span>`
-          : `You are number <span class="fw-semibold text-primary">${data.position} of ${data.in_line}</span> in line`;
+        const big = data.position === 1
+          ? "You're next!"
+          : `${data.position} <span class="place-of">of ${data.in_line}</span>`;
         html += `
-        <p class="fs-4 mb-0">${place}</p>
-        <p class="text-body-secondary small mb-0">The line shows loads for the same service that are not started yet.</p>`;
+      <div class="card card-tint"><div class="card-body">
+        <span class="eyebrow">Your place in line</span>
+        <p class="place-number ticket-number">${big}</p>
+        <p class="text-body-secondary small mb-0">The line shows loads for the same service that are not started yet.</p>
+      </div></div>`;
       }
+      html += `
+      <div class="card"><div class="card-body">
+        <span class="eyebrow">Estimated pickup</span>
+        <p class="fs-3 fw-semibold ticket-number mb-0">${pickupText(STARTED, ETA_HOURS)}</p>
+        <p class="text-body-secondary small mb-0">${ETA_HOURS}-hour normal turnaround from drop-off.</p>
+      </div></div>`;
     }
     document.getElementById("live-status").innerHTML = html;
     const leaveBox = document.getElementById("leave-box");
@@ -122,9 +132,7 @@
       const res = await fetch(statusUrl);
       if (!res.ok) { clearInterval(timer); return; }
       const data = await res.json();
-      const now = JSON.stringify({
-        status: data.status, position: data.position, in_line: data.in_line
-      });
+      const now = JSON.stringify({ status: data.status, position: data.position, in_line: data.in_line });
       if (now !== last) {          // only touch the page when something changed
         last = now;
         render(data);
@@ -136,6 +144,7 @@
       console.warn("Could not refresh status", err);
     }
   }
+  render(state);
   timer = setInterval(refreshStatus, 10000);
 </script>
 {% endblock %}
