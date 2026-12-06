@@ -1,0 +1,19 @@
+$kind: http-request
+name: PATCH /services/{id} - not found (404)
+url: "{{base_url}}/api/v1/services/99999999"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "hours": 3
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 404", () => pm.response.to.have.status(404));
+      pm.test("error has the JSON shape", () => { const b = pm.response.json(); pm.expect(b).to.have.property("title"); pm.expect(b.status).to.eql(pm.response.code); });
+    language: text/javascript
+order: 8000

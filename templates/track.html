@@ -3,21 +3,26 @@
 {% block title %}Customer Dashboard · CleanQ{% endblock %}
 
 {% block content %}
-  <p class="text-uppercase text-body-secondary small mb-1">Customer / My laundry</p>
-  <h1 class="h2">Customer Dashboard</h1>
-  <p class="text-body-secondary">Find your ticket, track your order, and see when your laundry is ready.</p>
+  <section class="hero">
+    <p class="kicker">Customer / My laundry</p>
+    <h1>Customer Dashboard</h1>
+    <p>Find your ticket, track your order, and see when your laundry is ready.</p>
+  </section>
 
   <div class="card mb-4">
     <div class="card-body">
-      <h2 class="h5">Find my tickets</h2>
-      <form method="get" action="{{ url_for('track') }}">
-        <label for="phone" class="form-label">Your mobile number</label>
-        <input type="tel" inputmode="tel" autocomplete="tel" class="form-control form-control-lg"
-               id="phone" name="phone" placeholder="0917 123 4567" required
-               aria-describedby="phoneHelp">
-        <div id="phoneHelp" class="form-text">Enter your mobile number to see only your tickets.</div>
-        <button type="submit" class="btn btn-primary btn-lg w-100 mt-3">Find my tickets</button>
+      <p class="eyebrow mb-1">Find my tickets</p>
+      <h2 class="h5 mb-3">Enter your mobile number</h2>
+      <form method="get" action="{{ url_for('track') }}" class="find-form">
+        <div class="find-form__field">
+          <label for="phone" class="form-label">Your mobile number</label>
+          <input type="tel" inputmode="tel" autocomplete="tel" class="form-control form-control-lg"
+                 id="phone" name="phone" placeholder="0917 123 4567" required
+                 aria-describedby="phoneHelp">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg">Find my tickets</button>
       </form>
+      <div id="phoneHelp" class="form-text mt-2">Enter your mobile number to see only your tickets.</div>
 
       {% if error %}
       <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error }}</div>
@@ -27,14 +32,39 @@
 
   {% if searched %}
     {% if tickets %}
-    <h2 class="h5">Your tickets</h2>
+    <h2 class="h4 mb-3">Your tickets</h2>
     <div class="row g-3">
       {% for t in tickets %}
-      <div class="col-6 col-md-3">
-        <a class="card h-100 text-center text-decoration-none"
-           href="{{ url_for('track_ticket', ticket_id=t.number) }}">
-          <div class="card-body py-4">
-            <span class="ticket-number fs-3">#{{ t.number }}</span>
+      {% set in_progress = t.status in ["received", "washing", "drying", "folding"] %}
+      {% set badge = {
+          'received': 'text-bg-secondary', 'washing': 'text-bg-primary',
+          'drying': 'text-bg-primary', 'folding': 'text-bg-primary',
+          'ready': 'text-bg-success', 'claimed': 'text-bg-dark', 'left': 'text-bg-danger'
+      }[t.status] %}
+      <div class="col-12 col-md-6 col-lg-4">
+        <a class="card h-100 ticket-card" href="{{ url_for('track_ticket', ticket_id=t.number) }}"
+           aria-label="Open ticket {{ t.number }}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <span class="eyebrow">Ticket</span>
+              <span class="badge {{ badge }}">{{ 'Picked up' if t.status == 'claimed' else t.status|capitalize }}</span>
+            </div>
+            <p class="ticket-card__number ticket-number">#{{ t.number }}</p>
+            <p class="fw-semibold mb-1">{{ t.service_name }}</p>
+            <p class="small text-body-secondary mb-0">
+              {% if in_progress %}
+                Pickup <span data-pickup-start="{{ t.created_at.isoformat() }}" data-pickup-hours="{{ t.eta_hours }}">in {{ t.eta_hours|round|int }} hours</span>
+                {% if t.position %}
+                  &middot; {% if t.position == 1 %}You're next{% else %}No. {{ t.position }} of {{ t.in_line }}{% endif %}
+                {% endif %}
+              {% elif t.status == 'ready' %}
+                Ready for you to pick up.
+              {% elif t.status == 'claimed' %}
+                Already picked up.
+              {% else %}
+                Cancelled.
+              {% endif %}
+            </p>
           </div>
         </a>
       </div>
@@ -45,4 +75,4 @@
     {% endif %}
     <p class="small mt-3">Not your tickets? <a href="{{ url_for('track') }}">Use a different number</a></p>
   {% endif %}
-{% endblock %}
+{% endblock %}  

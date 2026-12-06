@@ -1,0 +1,19 @@
+$kind: http-request
+name: PATCH /tickets/{id} - move to drying
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "drying"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      pm.test("is drying", () => pm.expect(pm.response.json().status).to.eql("drying"));
+    language: text/javascript
+order: 18000

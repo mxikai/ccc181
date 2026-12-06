@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /tickets - unknown status (400)
+url: "{{base_url}}/api/v1/tickets?status=banana"
+method: GET
+queryParams:
+  status: banana
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 400", () => pm.response.to.have.status(400));
+      pm.test("error has the JSON shape", () => { const b = pm.response.json(); pm.expect(b).to.have.property("title"); pm.expect(b.status).to.eql(pm.response.code); });
+    language: text/javascript
+order: 2000

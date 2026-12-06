@@ -1,0 +1,11 @@
+$kind: http-request
+name: GET /tickets/{id} - success
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      pm.test("is the ticket we created", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get("ticket_id"))));
+    language: text/javascript
+order: 13000

@@ -1,0 +1,11 @@
+$kind: http-request
+name: DELETE /tickets/{id} - success
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 204", () => pm.response.to.have.status(204));
+      pm.test("has no body", () => pm.expect(pm.response.text()).to.eql(""));
+    language: text/javascript
+order: 24000

@@ -1,0 +1,11 @@
+$kind: http-request
+name: POST /services/{id}/call-next - success
+url: "{{base_url}}/api/v1/services/{{service_id}}/call-next"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      pm.test("starts our ticket", () => { const b = pm.response.json(); pm.expect(b.id).to.eql(Number(pm.collectionVariables.get("ticket_id"))); pm.expect(b.status).to.eql("washing"); pm.expect(b.started_at).to.not.eql(null); });
+    language: text/javascript
+order: 15000

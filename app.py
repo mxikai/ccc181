@@ -14,8 +14,14 @@ from flask import Flask, abort, flash, redirect, render_template, request, sessi
 from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import joinedload
 
+from helpers import normalize_phone
 from models import Customer, Service, Staff, Ticket, db
+from queries import call_next as call_next_ticket
+from queries import (
+    claimed_by_service, daily_summary, queue_position, services_today, waiting_list,
+)
 
 load_dotenv()
 
@@ -27,6 +33,10 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+from api import api
+
+app.register_blueprint(api)
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
 
@@ -54,21 +64,6 @@ def seed():
 # The order moves through these statuses, one tap at a time.
 STATUSES = ["received", "washing", "drying", "folding", "ready", "claimed"]
 
-def normalize_phone(raw):
-    """Turn '+63 917 123 4567' or '0917-123-4567' into '09171234567'.
-
-    Returns None if it doesn't look like a Philippine mobile number.
-    """
-    digits = re.sub(r"\D", "", raw or "")
-    if digits.startswith("63") and len(digits) == 12:
-        digits = "0" + digits[2:]
-    elif len(digits) == 10 and digits.startswith("9"):
-        digits = "0" + digits
-    if len(digits) == 11 and digits.startswith("09"):
-        return digits
-    return None
-
-
 def describe(t):
     """Return a dict with the ticket's customer, service, total price and ETA filled in."""
     return {
@@ -92,19 +87,9 @@ def describe(t):
 # Statuses where the laundry is still being processed (the customer is "waiting").
 IN_PROGRESS = ("received", "washing", "drying", "folding")
 
-
-def tickets_ahead(t):
-    """Count tickets still being processed for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status.in_(IN_PROGRESS),
-                   Ticket.created_at < t.created_at))
-    return db.session.scalar(stmt)
-
-
 def public_view(t):
     """What a customer may see: no name, no mobile number, no price."""
+    position, in_line = queue_position(t.id)
     return {
         "id": t.id,
         "number": t.id,
@@ -113,7 +98,8 @@ def public_view(t):
         "status": t.status,
         "eta_hours": t.service.hours,
         "created_at": t.created_at,
-        "ahead": tickets_ahead(t),
+        "position": position,
+        "in_line": in_line,
     }
 
 # ---------- Staff side ----------
@@ -217,12 +203,7 @@ def staff_dashboard():
     # FR-01. Open to everyone for now (no login until a later week).
     service_id = request.args.get("service_id", type=int)
 
-    stmt = (db.select(Ticket)
-            .where(Ticket.status.not_in(("claimed", "left")))
-            .order_by(Ticket.created_at))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    queue = [describe(t) for t in db.session.scalars(stmt).all()]
+    queue = waiting_list(service_id)
 
     services = all_services()
 
@@ -239,6 +220,7 @@ def staff_dashboard():
     start_of_day = datetime.now(PH_TIME).replace(hour=0, minute=0, second=0, microsecond=0)
     claimed_rows = db.session.scalars(
         db.select(Ticket)
+        .options(joinedload(Ticket.customer), joinedload(Ticket.service))
         .where(Ticket.status == "claimed", Ticket.claimed_at >= start_of_day)
         .order_by(Ticket.claimed_at.desc())
     ).all()
@@ -266,21 +248,13 @@ def back_to_staff(ticket_id=None):
 
 @app.post("/staff/call-next")
 def call_next():
-    # Start the oldest ticket that is still only "received" (optionally for one service).
     service_id = request.form.get("service_id", type=int)
-    stmt = (db.select(Ticket).where(Ticket.status == "received")
-            .order_by(Ticket.created_at).limit(1))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    first = db.session.scalar(stmt)
-
-    if first is None:
-        flash("No one is waiting to be started.", "info")
+    t = call_next_ticket(service_id) if service_id else None
+    if t is None:
+        flash("No one is waiting for that service.", "info")
     else:
-        first.status = "washing"
-        db.session.commit()
-        flash(f"Ticket #{first.id} moved to washing.", "info")
-    return back_to_staff()
+        flash(f"Ticket #{t.id} moved to washing.", "info")
+    return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
@@ -297,7 +271,9 @@ def staff_action(ticket_id, action):
         flash(f"Ticket #{ticket_id} is already closed.", "warning")
     elif action == "advance":
         t.status = STATUSES[STATUSES.index(t.status) + 1]
-        if t.status == "ready":
+        if t.status == "washing":
+            t.started_at = func.now()
+        elif t.status == "ready":
             t.ready_at = func.now()      # the database fills in the time
         elif t.status == "claimed":
             t.claimed_at = func.now()
@@ -400,6 +376,13 @@ def service_delete(service_id):
     flash(f"Service “{s.name}” deleted.", "warning")
     return redirect(url_for("services_list"))
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html", days=daily_summary(), services=services_today(),
+        claimed=claimed_by_service(),
+    )
+    
 @app.get("/queue")
 def queue_home():
     # The "Manage Queue" tab: open the oldest active ticket.
@@ -486,7 +469,8 @@ def track_ticket_status(ticket_id):
     t = own_ticket(ticket_id, session.get("phone"))
     if t is None:
         abort(404)
-    return {"status": t.status, "ahead": tickets_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 @app.post("/track/<int:ticket_id>/leave")
 def leave_queue(ticket_id):

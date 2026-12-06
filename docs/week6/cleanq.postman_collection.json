@@ -1,0 +1,1112 @@
+{
+ "info": {
+  "name": "CleanQ API",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base_url",
+   "value": "http://127.0.0.1:5000"
+  },
+  {
+   "key": "ticket_id",
+   "value": ""
+  },
+  {
+   "key": "service_id",
+   "value": ""
+  },
+  {
+   "key": "svc_name",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "GET /services - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"lists services\", () => { const b = pm.response.json(); pm.expect(b).to.be.an(\"array\"); pm.expect(b[0]).to.have.keys(\"id\",\"name\",\"price_per_kilo\",\"hours\",\"is_active\",\"sort_order\"); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/services",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /tickets - unknown status (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets?status=banana",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets"
+     ],
+     "query": [
+      {
+       "key": "status",
+       "value": "banana"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /services - success",
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.collectionVariables.set(\"svc_name\", \"Postman \" + Date.now());"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+       "pm.test(\"returns the new service\", () => { const b = pm.response.json(); pm.expect(b.name).to.eql(pm.collectionVariables.get(\"svc_name\")); pm.expect(b.is_active).to.eql(true); pm.collectionVariables.set(\"service_id\", b.id); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"name\": \"{{svc_name}}\",\n  \"price_per_kilo\": 45,\n  \"hours\": 2\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /services - duplicate name (409)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 409\", () => pm.response.to.have.status(409));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"name\": \"{{svc_name}}\",\n  \"price_per_kilo\": 45,\n  \"hours\": 2\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /services - invalid values (422)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 422\", () => pm.response.to.have.status(422));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });",
+       "pm.test(\"names the bad fields\", () => { const e = pm.response.json().errors; pm.expect(e).to.have.property(\"name\"); pm.expect(e).to.have.property(\"price_per_kilo\"); pm.expect(e).to.have.property(\"hours\"); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"name\": \"\",\n  \"price_per_kilo\": 0,\n  \"hours\": true\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /services/{id} - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"changes the price\", () => pm.expect(pm.response.json().price_per_kilo).to.eql(50));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"price_per_kilo\": 50\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/{{service_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "{{service_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /services/{id} - invalid hours (422)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 422\", () => pm.response.to.have.status(422));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });",
+       "pm.test(\"names hours\", () => pm.expect(pm.response.json().errors).to.have.property(\"hours\"));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"hours\": 0\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/{{service_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "{{service_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /services/{id} - not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 404\", () => pm.response.to.have.status(404));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"hours\": 3\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/99999999",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "99999999"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /tickets - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+       "pm.test(\"returns a received ticket\", () => { const b = pm.response.json(); pm.expect(b.status).to.eql(\"received\"); pm.expect(b.position).to.eql(1); pm.expect(b.in_line).to.eql(1); pm.collectionVariables.set(\"ticket_id\", b.id); });",
+       "pm.test(\"has a Location header\", () => pm.response.to.have.header(\"Location\"));",
+       "pm.test(\"never shows the customer name or phone\", () => { const b = pm.response.json(); pm.expect(b).to.not.have.property(\"name\"); pm.expect(b).to.not.have.property(\"phone\"); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"name\": \"Postman Test\",\n  \"phone\": \"0917 000 0001\",\n  \"service_id\": {{service_id}},\n  \"kilos\": 2.5\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /tickets - invalid values (422)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 422\", () => pm.response.to.have.status(422));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });",
+       "pm.test(\"names the bad fields\", () => { const e = pm.response.json().errors; [\"name\",\"phone\",\"service_id\",\"kilos\"].forEach(k => pm.expect(e).to.have.property(k)); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"name\": \"\",\n  \"phone\": \"123\",\n  \"service_id\": 99999999,\n  \"kilos\": 60\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /tickets - body is not JSON (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "text/plain"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "hello",
+     "options": {
+      "raw": {
+       "language": "text"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /tickets - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"returns a page of tickets\", () => { const b = pm.response.json(); pm.expect(b.items).to.be.an(\"array\"); pm.expect(b.total).to.eql(1); pm.expect(b.limit).to.eql(20); pm.expect(b.offset).to.eql(0); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets?status=received&service_id={{service_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets"
+     ],
+     "query": [
+      {
+       "key": "status",
+       "value": "received"
+      },
+      {
+       "key": "service_id",
+       "value": "{{service_id}}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /tickets/{id} - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"is the ticket we created\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"ticket_id\"))));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /tickets/{id} - not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 404\", () => pm.response.to.have.status(404));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/99999999",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "99999999"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /services/{id}/call-next - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"starts our ticket\", () => { const b = pm.response.json(); pm.expect(b.id).to.eql(Number(pm.collectionVariables.get(\"ticket_id\"))); pm.expect(b.status).to.eql(\"washing\"); pm.expect(b.started_at).to.not.eql(null); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/{{service_id}}/call-next",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "{{service_id}}",
+      "call-next"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /services/{id}/call-next - no one waiting (409)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 409\", () => pm.response.to.have.status(409));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/{{service_id}}/call-next",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "{{service_id}}",
+      "call-next"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /services/{id}/call-next - not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 404\", () => pm.response.to.have.status(404));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/99999999/call-next",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "99999999",
+      "call-next"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /tickets/{id} - move to drying",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"is drying\", () => pm.expect(pm.response.json().status).to.eql(\"drying\"));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"status\": \"drying\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /tickets/{id} - mark as paid",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"is paid\", () => pm.expect(pm.response.json().paid).to.eql(true));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"paid\": true\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /tickets/{id} - not allowed change (409)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 409\", () => pm.response.to.have.status(409));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"status\": \"claimed\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /tickets/{id} - unknown status (422)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 422\", () => pm.response.to.have.status(422));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });",
+       "pm.test(\"names status\", () => pm.expect(pm.response.json().errors).to.have.property(\"status\"));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"status\": \"banana\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /tickets/{id} - not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 404\", () => pm.response.to.have.status(404));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"paid\": true\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/99999999",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "99999999"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /tickets/{id} - body is not JSON (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 400\", () => pm.response.to.have.status(400));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "text/plain"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "hello",
+     "options": {
+      "raw": {
+       "language": "text"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "DELETE /tickets/{id} - success",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 204\", () => pm.response.to.have.status(204));",
+       "pm.test(\"has no body\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "DELETE",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "DELETE /tickets/{id} - already deleted (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 404\", () => pm.response.to.have.status(404));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "DELETE",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /tickets/{id} - deleted ticket (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 404\", () => pm.response.to.have.status(404));",
+       "pm.test(\"error has the JSON shape\", () => { const b = pm.response.json(); pm.expect(b).to.have.property(\"title\"); pm.expect(b.status).to.eql(pm.response.code); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": {
+     "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tickets",
+      "{{ticket_id}}"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /services/{id} - switch off (cleanup)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+       "pm.test(\"is switched off\", () => pm.expect(pm.response.json().is_active).to.eql(false));"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "PATCH",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"is_active\": false\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "url": {
+     "raw": "{{base_url}}/api/v1/services/{{service_id}}",
+     "host": [
+      "{{base_url}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "services",
+      "{{service_id}}"
+     ]
+    }
+   }
+  }
+ ]
+}

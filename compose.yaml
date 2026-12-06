@@ -4,7 +4,7 @@ services:
     container_name: cleanq-db
     environment:
       POSTGRES_USER: cleanq
-      POSTGRES_PASSWORD: katemikee8
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: cleanq
     ports:
       - "5432:5432"

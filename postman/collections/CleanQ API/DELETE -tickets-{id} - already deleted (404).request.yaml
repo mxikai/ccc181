@@ -1,0 +1,11 @@
+$kind: http-request
+name: DELETE /tickets/{id} - already deleted (404)
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 404", () => pm.response.to.have.status(404));
+      pm.test("error has the JSON shape", () => { const b = pm.response.json(); pm.expect(b).to.have.property("title"); pm.expect(b.status).to.eql(pm.response.code); });
+    language: text/javascript
+order: 25000
