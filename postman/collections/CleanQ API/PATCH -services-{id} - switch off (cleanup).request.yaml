@@ -1,0 +1,19 @@
+$kind: http-request
+name: PATCH /services/{id} - switch off (cleanup)
+url: "{{base_url}}/api/v1/services/{{service_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "is_active": false
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      pm.test("is switched off", () => pm.expect(pm.response.json().is_active).to.eql(false));
+    language: text/javascript
+order: 27000

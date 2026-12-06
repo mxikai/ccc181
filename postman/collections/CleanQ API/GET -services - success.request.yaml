@@ -1,0 +1,11 @@
+$kind: http-request
+name: GET /services - success
+url: "{{base_url}}/api/v1/services"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      pm.test("lists services", () => { const b = pm.response.json(); pm.expect(b).to.be.an("array"); pm.expect(b[0]).to.have.keys("id","name","price_per_kilo","hours","is_active","sort_order"); });
+    language: text/javascript
+order: 1000

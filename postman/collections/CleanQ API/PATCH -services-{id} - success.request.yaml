@@ -1,0 +1,19 @@
+$kind: http-request
+name: PATCH /services/{id} - success
+url: "{{base_url}}/api/v1/services/{{service_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "price_per_kilo": 50
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      pm.test("changes the price", () => pm.expect(pm.response.json().price_per_kilo).to.eql(50));
+    language: text/javascript
+order: 6000

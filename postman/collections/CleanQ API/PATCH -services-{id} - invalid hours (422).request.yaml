@@ -1,0 +1,20 @@
+$kind: http-request
+name: PATCH /services/{id} - invalid hours (422)
+url: "{{base_url}}/api/v1/services/{{service_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "hours": 0
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 422", () => pm.response.to.have.status(422));
+      pm.test("error has the JSON shape", () => { const b = pm.response.json(); pm.expect(b).to.have.property("title"); pm.expect(b.status).to.eql(pm.response.code); });
+      pm.test("names hours", () => pm.expect(pm.response.json().errors).to.have.property("hours"));
+    language: text/javascript
+order: 7000

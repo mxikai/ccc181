@@ -2,6 +2,12 @@
 workspace:
   id: e871d3e5-bcb9-4496-8362-b5a091b6a6c2
 
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/CleanQ API: 5e758d37-fad5-467b-8f5a-537efe00c732
+
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
 #localResources:

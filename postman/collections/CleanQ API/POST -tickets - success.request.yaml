@@ -1,0 +1,24 @@
+$kind: http-request
+name: POST /tickets - success
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Test",
+      "phone": "0917 000 0001",
+      "service_id": {{service_id}},
+      "kilos": 2.5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 201", () => pm.response.to.have.status(201));
+      pm.test("returns a received ticket", () => { const b = pm.response.json(); pm.expect(b.status).to.eql("received"); pm.expect(b.position).to.eql(1); pm.expect(b.in_line).to.eql(1); pm.collectionVariables.set("ticket_id", b.id); });
+      pm.test("has a Location header", () => pm.response.to.have.header("Location"));
+      pm.test("never shows the customer name or phone", () => { const b = pm.response.json(); pm.expect(b).to.not.have.property("name"); pm.expect(b).to.not.have.property("phone"); });
+    language: text/javascript
+order: 9000

@@ -1,0 +1,19 @@
+$kind: http-request
+name: PATCH /tickets/{id} - not allowed change (409)
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "claimed"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 409", () => pm.response.to.have.status(409));
+      pm.test("error has the JSON shape", () => { const b = pm.response.json(); pm.expect(b).to.have.property("title"); pm.expect(b.status).to.eql(pm.response.code); });
+    language: text/javascript
+order: 20000

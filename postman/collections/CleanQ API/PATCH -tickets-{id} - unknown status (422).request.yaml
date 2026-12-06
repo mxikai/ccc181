@@ -1,0 +1,20 @@
+$kind: http-request
+name: PATCH /tickets/{id} - unknown status (422)
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "banana"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 422", () => pm.response.to.have.status(422));
+      pm.test("error has the JSON shape", () => { const b = pm.response.json(); pm.expect(b).to.have.property("title"); pm.expect(b.status).to.eql(pm.response.code); });
+      pm.test("names status", () => pm.expect(pm.response.json().errors).to.have.property("status"));
+    language: text/javascript
+order: 21000
