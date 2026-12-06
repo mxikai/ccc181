@@ -10,7 +10,8 @@ The full list of what CleanQ must do is in [docs/requirements.md](docs/requireme
 
 ## API
 
-The JSON API for tickets and services is documented in [docs/api.md](docs/api.md).
+- [API documentation](docs/api.md)
+- [Postman collection](docs/week6/cleanq.postman_collection.json): 27 requests, 60 tests
 
 ## Run it
 

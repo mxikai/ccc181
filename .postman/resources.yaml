@@ -6,7 +6,7 @@ workspace:
 
 cloudResources:
   collections:
-    ../postman/collections/CleanQ API: 5e758d37-fad5-467b-8f5a-537efe00c732
+    ../postman/collections/CleanQ API: 0516ab55-998e-4eb7-839b-d53a39416539
 
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
