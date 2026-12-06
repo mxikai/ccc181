@@ -9,6 +9,7 @@
 - **Course:** CCC181
 - **Section:** CS3B
 - **Date:** 12/6/2026
+- **PR Link:** https://github.com/mxikai/ccc181/pull/6
 
 ## Plan
 
