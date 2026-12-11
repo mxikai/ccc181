@@ -26,6 +26,7 @@ from queries import (
 load_dotenv()
 
 app = Flask(__name__)
+
 # Needed so Flask can remember which mobile number a customer looked up.
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
@@ -38,7 +39,7 @@ from api import api
 
 app.register_blueprint(api)
 
-PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
+PH_TIME = timezone(timedelta(hours=8))
 
 @app.template_filter("local")
 def local_time(value):
@@ -243,7 +244,7 @@ def back_to_staff(ticket_id=None):
     if ticket_id and request.form.get("from") == "ticket":
         return redirect(url_for("ticket", ticket_id=ticket_id))
     return redirect(url_for("staff_dashboard",
-                            service_id=request.form.get("service_id", type=int)))
+                            service_id=request.form.get("service_id", type=int)))   
 
 
 @app.post("/staff/call-next")
@@ -255,7 +256,6 @@ def call_next():
     else:
         flash(f"Ticket #{t.id} moved to washing.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
-
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
