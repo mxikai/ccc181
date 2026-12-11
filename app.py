@@ -244,7 +244,7 @@ def back_to_staff(ticket_id=None):
     if ticket_id and request.form.get("from") == "ticket":
         return redirect(url_for("ticket", ticket_id=ticket_id))
     return redirect(url_for("staff_dashboard",
-                            service_id=request.form.get("service_id", type=int)))
+                            service_id=request.form.get("service_id", type=int)))   
 
 
 @app.post("/staff/call-next")
@@ -256,7 +256,6 @@ def call_next():
     else:
         flash(f"Ticket #{t.id} moved to washing.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
-
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):

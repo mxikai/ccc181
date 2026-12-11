@@ -9,11 +9,17 @@ WAITING_LIST = text("""
            s.name AS service,
            t.status,
            t.created_at,
-           t.status = 'received' AND t.created_at < now() - (
-               SELECT AVG(started_at - created_at)
-               FROM tickets
-               WHERE started_at IS NOT NULL
-           ) AS waiting_long
+           t.id IN (
+                SELECT w.id
+                FROM tickets AS w
+                WHERE w.status = 'received'
+                AND w.created_at < now() - (
+                    SELECT AVG(started_at - created_at)
+                    FROM tickets
+                    WHERE started_at IS NOT NULL
+                )
+                ORDER BY w.created_at, w.id
+            ) AS waiting_long
     FROM tickets t
     JOIN customers c ON c.id = t.customer_id
     JOIN services s  ON s.id = t.service_id
